@@ -31,4 +31,7 @@ jobs:
           fi
 
       # prepublishOnly runs typecheck, test and build.
+      # Uses npm trusted publishing (OIDC); NPM_TOKEN is only needed until the trusted publisher is configured.
       - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
