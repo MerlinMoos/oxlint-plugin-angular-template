@@ -1,0 +1,64 @@
+{
+  "name": "oxlint-plugin-angular-template",
+  "version": "0.1.0",
+  "description": "Run @angular-eslint/eslint-plugin-template rules in oxlint, for inline templates and templateUrl files.",
+  "keywords": [
+    "oxlint",
+    "oxlint-plugin",
+    "angular",
+    "angular-eslint",
+    "template",
+    "lint"
+  ],
+  "license": "MIT",
+  "author": "Merlin Moos <merlinmoos93@gmail.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MerlinMoos/oxlint-plugin-angular-template.git"
+  },
+  "homepage": "https://github.com/MerlinMoos/oxlint-plugin-angular-template#readme",
+  "bugs": {
+    "url": "https://github.com/MerlinMoos/oxlint-plugin-angular-template/issues"
+  },
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./configs/recommended.json": "./configs/recommended.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "configs"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "oxlint",
+    "prepublishOnly": "pnpm typecheck && pnpm test && pnpm build"
+  },
+  "peerDependencies": {
+    "@angular-eslint/eslint-plugin-template": ">=20.0.0",
+    "@angular-eslint/template-parser": ">=20.0.0",
+    "eslint": "^9.0.0 || ^10.0.0",
+    "oxlint": ">=1.75.0"
+  },
+  "devDependencies": {
+    "@angular-eslint/eslint-plugin-template": ">=20.0.0",
+    "@angular-eslint/template-parser": ">=20.0.0",
+    "@types/node": "^26.6.11",
+    "@typescript-eslint/utils": "^8.74.0",
+    "eslint": "^9.0.0 || ^10.0.0",
+    "oxlint": ">=1.75.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
