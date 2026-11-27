@@ -67,10 +67,16 @@ pnpm build
 
 ## Release
 
+Releases are published to npm by `.github/workflows/publish.yml` when a GitHub release is published, using
+[npm trusted publishing](https://docs.npmjs.com/trusted-publishers) with provenance.
+
 ```sh
-npm version <patch|minor|major>
-npm publish     # runs typecheck, test and build via prepublishOnly
+npm version <patch|minor|major>   # bumps package.json and creates the tag vX.Y.Z
+git push --follow-tags
+gh release create vX.Y.Z --generate-notes
 ```
+
+The release tag must match the `package.json` version.
 
 ## License
 
