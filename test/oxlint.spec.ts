@@ -63,6 +63,14 @@ describe('oxlint integration', () => {
     expect(lint(setup()).filter((d) => d.filename.endsWith('clean.component.ts'))).toEqual([]);
   });
 
+  it('lints templates with eslint-disable comments for rules the plugin does not run', () => {
+    const diagnostics = lint(setup()).filter((d) => d.filename.endsWith('disable-directive.component.ts'));
+
+    expect(diagnostics.map((d) => [d.code, d.labels[0]?.span.line])).toEqual([
+      ['@angular-eslint/template(button-has-type)', 7],
+    ]);
+  });
+
   it('applies fixes to inline templates', () => {
     const dir = setup();
     lint(dir, '--fix');

@@ -50,10 +50,12 @@ the plugin for you:
 
 1. The plugin visits every property of an object passed to `@Component()`.
 2. For `template` it takes the string or template literal; for `templateUrl` it reads the referenced file.
-3. It runs the single configured rule on that template with ESLint's `Linter` and `@angular-eslint/template-parser`.
+3. It lints that template once with all template rules enabled for the file, using ESLint's `Linter` and
+   `@angular-eslint/template-parser`, and each rule reports its own messages.
 4. Messages, fixes and suggestions of inline templates are shifted to their offset in the `.ts` file.
 
-Templates are linted once per enabled rule, so enabling many rules on large templates costs more than in ESLint.
+`eslint-disable` comments in templates work as in ESLint. Unused ones are not reported, because rules that do not run
+in this plugin (for example `no-restricted-syntax`) look unused.
 
 ## Development
 
