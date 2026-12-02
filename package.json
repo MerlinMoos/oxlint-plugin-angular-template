@@ -1,6 +1,6 @@
 {
   "name": "oxlint-plugin-angular-template",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Run @angular-eslint/eslint-plugin-template rules in oxlint, for inline templates and templateUrl files.",
   "keywords": [
     "oxlint",
