@@ -52,14 +52,51 @@ function componentTemplate(property: TSESTree.Property, source: string, filename
   return undefined;
 }
 
-function lintTemplate(rule: string, options: unknown[], template: Template): Linter.LintMessage[] {
-  const config: Linter.Config = {
-    files: ['**/*.html'],
-    languageOptions: { parser: templateParser },
-    plugins: { [PLUGIN]: templatePlugin },
-    rules: { [`${PLUGIN}/${rule}`]: ['error', ...options] as Linter.RuleEntry },
-  };
-  return linter.verify(template.text, [config], { filename: template.filename }).filter((m) => !m.fatal);
+interface FileState {
+  filename: string;
+  /** Enabled template rules of the file with their options, as ESLint rule entries. */
+  rules: Map<string, Linter.RuleEntry>;
+  /** Messages per rule id, per template. */
+  results: Map<string, Map<string, Linter.LintMessage[]>>;
+  walked: boolean;
+}
+
+/**
+ * Rules and options enabled for the file being linted; templates are linted once with all of them.
+ * oxlint calls `create()` for every rule of a file before the AST walk, so the first `create()` after a walk starts
+ * a new file. A new filename or a repeated rule also starts one, for a file that stopped before its walk.
+ */
+let file: FileState = { filename: '', rules: new Map(), results: new Map(), walked: false };
+
+function enable(filename: string, rule: string, options: unknown[]): void {
+  const key = `${PLUGIN}/${rule}`;
+  if (file.walked || file.filename !== filename || file.rules.has(key)) {
+    file = { filename, rules: new Map(), results: new Map(), walked: false };
+  }
+  file.rules.set(key, ['error', ...options] as Linter.RuleEntry);
+}
+
+function lintTemplate(rule: string, template: Template): Linter.LintMessage[] {
+  const key = `${template.filename}:${template.start ?? -1}`;
+  let byRule = file.results.get(key);
+  if (!byRule) {
+    const config: Linter.Config = {
+      files: ['**/*.html'],
+      languageOptions: { parser: templateParser },
+      linterOptions: { reportUnusedDisableDirectives: 'off' },
+      plugins: { [PLUGIN]: templatePlugin },
+      rules: Object.fromEntries(file.rules),
+    };
+    byRule = new Map();
+    for (const message of linter.verify(template.text, [config], { filename: template.filename })) {
+      if (message.fatal || !message.ruleId) continue;
+      const list = byRule.get(message.ruleId) ?? [];
+      list.push(message);
+      byRule.set(message.ruleId, list);
+    }
+    file.results.set(key, byRule);
+  }
+  return byRule.get(`${PLUGIN}/${rule}`) ?? [];
 }
 
 /** 0-based offset of a 1-based line/column in `text`. */
@@ -76,6 +113,7 @@ function wrap(name: string, original: Rule.RuleModule): Rule.RuleModule {
     meta: original.meta,
     create(context) {
       const { sourceCode } = context;
+      enable(context.filename, name, context.options);
       const shift =
         (start: number) =>
         ({ range, text }: Rule.Fix) =>
@@ -83,12 +121,15 @@ function wrap(name: string, original: Rule.RuleModule): Rule.RuleModule {
           fixer.replaceTextRange([start + range[0], start + range[1]], text);
 
       return {
+        Program() {
+          file.walked = true;
+        },
         'CallExpression[callee.name="Component"] > ObjectExpression > Property'(node: Rule.Node) {
           const property = node as unknown as TSESTree.Property;
           const template = componentTemplate(property, sourceCode.text, context.filename);
           if (!template) return;
 
-          for (const message of lintTemplate(name, context.options, template)) {
+          for (const message of lintTemplate(name, template)) {
             const { start } = template;
             if (start === undefined) {
               const where = `${property.value.type === 'Literal' ? property.value.value : ''}:${message.line}:${message.column}`;
